@@ -1,65 +1,59 @@
-import { User } from "../../../domain/entities/user.entity";
+import { User as UserDomain } from "../../../domain/entities/user.entity";
 import { IUserRepository } from "../../../domain/interfaces/user-repository.interface";
 import { UserMapper } from "../../mappers/user.mapper";
-import { UserModel } from "../models/user.model";
+import { User } from "../models/user.model";
 
 type CreateUserInput = {
   name: string;
   email: string;
   password: string;
-  img?: string;
-  role?: string;
-  google?: boolean;
+  role?: 'student' | 'teacher';
 };
 
 type UpdateUserInput = Partial<Omit<CreateUserInput, 'email'>> & {
-  email?: string; // si permites cambiar email, déjalo; si no, quítalo
+  email?: string;
 };
 
 export class UserSequelizeRepository implements IUserRepository {
-  async findAll(): Promise<User[]> {
-    const rows = await UserModel.findAll();
+  async findAll(): Promise<UserDomain[]> {
+    const rows = await User.findAll();
     return rows.map(r => UserMapper.toDomain(r.get({ plain: true })));
   }
 
-  async findById(uid: string): Promise<User | null> {
-    const row = await UserModel.findByPk(uid);
+  async findById(uid: string): Promise<UserDomain | null> {
+    const row = await User.findByPk(uid);
     if (!row) return null;
     return UserMapper.toDomain(row.get({ plain: true }));
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    const row = await UserModel.findOne({ where: { email } });
+  async findByEmail(email: string): Promise<UserDomain | null> {
+    const row = await User.findOne({ where: { email } });
     if (!row) return null;
     return UserMapper.toDomain(row.get({ plain: true }));
   }
 
-  async create(data: CreateUserInput): Promise<User> {
-    const created = await UserModel.create({
+  async create(data: CreateUserInput): Promise<UserDomain> {
+    const created = await User.create({
       name: data.name,
       email: data.email,
       password: data.password,
-      img: data.img,
-      role: data.role ?? 'USER_ROLE',
-      google: data.google ?? false,
+      role: data.role ?? 'student',
     });
 
     return UserMapper.toDomain(created.get({ plain: true }));
   }
 
-  async update(uid: string, data: UpdateUserInput): Promise<User | null> {
-    const row = await UserModel.findByPk(uid);
+  async update(uid: string, data: UpdateUserInput): Promise<UserDomain | null> {
+    const row = await User.findByPk(uid);
     if (!row) return null;
 
-    await row.update({
-      ...data,
-    });
+    await row.update({ ...data });
 
     return UserMapper.toDomain(row.get({ plain: true }));
   }
 
   async delete(uid: string): Promise<boolean> {
-    const deleted = await UserModel.destroy({ where: { id: uid } });
+    const deleted = await User.destroy({ where: { id: uid } });
     return deleted > 0;
   }
 }
